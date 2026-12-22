@@ -12,24 +12,37 @@ def load_data():
     df = pd.read_sql("SELECT * FROM mtrs_emitidos", engine)
     return df
 
+LIMITE_DIAS_TRANSPORTE = 7
+
+
+def calcular_dias_em_transito(df, hoje=None):
+    """Retorna uma cópia do DataFrame com a coluna 'dias_em_transito'."""
+    hoje = pd.to_datetime(hoje if hoje is not None else datetime.now().date())
+    df = df.copy()
+    df['data_emissao'] = pd.to_datetime(df['data_emissao'])
+    df['dias_em_transito'] = (hoje - df['data_emissao']).dt.days
+    return df
+
+
+def identificar_alertas(df, hoje=None):
+    """MTRs 'Em Transporte' há MAIS de 7 dias (risco de multa FEPAM/IBAMA)."""
+    df = calcular_dias_em_transito(df, hoje)
+    return df[(df['status'] == 'Em Transporte') & (df['dias_em_transito'] > LIMITE_DIAS_TRANSPORTE)]
+
+
+def custo_medio_por_tonelada(df):
+    """Custo total de frete dividido pelas toneladas totais (média ponderada)."""
+    toneladas = df['peso_toneladas'].sum()
+    if toneladas == 0:
+        return 0.0
+    return df['custo_frete'].sum() / toneladas
+
+
 def analyze_compliance_and_costs(df):
     """Aplica as regras de negócio EHS e analisa custos logísticos."""
-    
-    # Converte as strings de data do banco para objetos de Data do Pandas
-    hoje = pd.to_datetime(datetime.now().date())
-    df['data_emissao'] = pd.to_datetime(df['data_emissao'])
-    
-    # Calcula quantos dias o resíduo está em trânsito/emitido
-    df['dias_em_transito'] = (hoje - df['data_emissao']).dt.days
-
-    # REGRA CRÍTICA DE NEGÓCIO 1: Compliance FEPAM/IBAMA
-    # Filtra MTRs que estão 'Em Transporte' há MAIS de 7 dias (Risco Alto de Multa)
-    alertas_multa = df[(df['status'] == 'Em Transporte') & (df['dias_em_transito'] > 7)]
-
-    # REGRA DE NEGÓCIO 2: Otimização Logística
-    # Calcula a métrica de Custo por Tonelada para encontrar ineficiências
-    df['custo_por_tonelada'] = df['custo_frete'] / df['peso_toneladas']
-    custo_medio_ton = df['custo_por_tonelada'].mean()
+    df = calcular_dias_em_transito(df)
+    alertas_multa = identificar_alertas(df)
+    custo_medio_ton = custo_medio_por_tonelada(df)
 
     # Gera o Relatório no Terminal
     print("\n" + "="*50)
