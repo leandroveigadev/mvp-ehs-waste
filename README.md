@@ -78,6 +78,17 @@ python -m pytest
 
 Os testes cobrem as regras principais: alerta para MTR em transporte há mais de 7 dias, ausência de alerta para manifestos entregues e o cálculo do custo por tonelada. Eles rodam automaticamente a cada Pull Request e a cada push na `main`.
 
+## Configuração do VS Code
+
+Para o editor reconhecer as dependências e os módulos do projeto (sem avisos de "import não resolvido"):
+
+1. Crie o ambiente virtual `.venv` e instale as dependências, conforme os passos 2 e 3 acima (para desenvolvimento, instale também `requirements-dev.txt`).
+2. Abra a paleta de comandos (`Ctrl+Shift+P`) e execute **Python: Select Interpreter**.
+3. Escolha o interpretador `.venv` da pasta do projeto (`.\.venv\Scripts\python.exe` no Windows, `./.venv/bin/python` no Linux/macOS).
+4. Se os avisos persistirem, execute **Developer: Reload Window**.
+
+O arquivo `.vscode/settings.json` já aponta para o `.venv` e inclui a pasta `src` na análise de código. A pasta `.venv` não é versionada.
+
 ## Estrutura
 
 ```
