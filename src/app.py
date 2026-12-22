@@ -1,8 +1,8 @@
 import streamlit as st
 import pandas as pd
+from core.analyzer import calcular_dias_em_transito, identificar_alertas, custo_medio_por_tonelada
 from database.seed_data import DB_PATH
 from sqlalchemy import create_engine
-from datetime import datetime
 
 # 1. CONFIGURAÇÃO DA PÁGINA STREAMLIT
 st.set_page_config(page_title="EHS Waste Control", page_icon="♻️", layout="wide")
@@ -23,15 +23,9 @@ st.divider()
 df = carregar_dados_banco()
 
 # Processamento rápido para os cards de indicadores
-hoje = pd.to_datetime(datetime.now().date())
-df['data_emissao'] = pd.to_datetime(df['data_emissao'])
-df['dias_em_transito'] = (hoje - df['data_emissao']).dt.days
-
-custo_total = df['custo_frete'].sum()
-toneladas_totais = df['peso_toneladas'].sum()
-custo_medio_ton = custo_total / toneladas_totais
-
-alertas_multa = df[(df['status'] == 'Em Transporte') & (df['dias_em_transito'] > 7)]
+df = calcular_dias_em_transito(df)
+custo_medio_ton = custo_medio_por_tonelada(df)
+alertas_multa = identificar_alertas(df)
 
 # 4. EXIBIÇÃO DE KPIS (Indicadores Chave)
 col1, col2, col3 = st.columns(3)
